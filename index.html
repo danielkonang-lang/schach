@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Schach</title>
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="claude:search" content="Schachspiel gegen den Computer mit fünf Spielstärken, darunter eine, die sich anpasst, und vier Brettfarben. Züge per Antippen, mit Trainer, der Züge bewertet und Tipps gibt, Zurücknehmen, Remis anbieten, Spiel zu zweit, die Varianten König der Hügel und Drei-Schach und Schachuhr.">
+<style>
+:root{--bg:#e9ecef;--fg:#18222c;--card:#fff;--l:#e8d3ae;--d:#8a5a3b;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#151b22;--fg:#eef1f4;--card:#222b35;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#151b22;--fg:#eef1f4;--card:#222b35;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:12px}
+h1{font:600 28px Georgia,serif;margin:4px 0}
+#st{min-height:1.4em;margin:4px 0 10px}
+#b{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));aspect-ratio:1;width:88%;max-width:56vh;box-sizing:border-box;margin:0 auto;container-type:inline-size;border:6px solid var(--d);border-radius:4px}
+#b button{border:0;padding:0;margin:0;min-width:0;min-height:0;background:var(--l);font:10.5cqw/1 "Segoe UI Symbol","Noto Sans Symbols2",serif;position:relative;overflow:hidden;cursor:pointer}
+#b button.d{background:var(--d)}
+#b .w{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000}
+#b .s{color:#111;text-shadow:0 0 2px #fff8}
+#b button.last{box-shadow:inset 0 0 0 100px #f5d44a66}
+#b button.sel{box-shadow:inset 0 0 0 100px #2f9e6e99}
+#b button.hint::after{content:"";position:absolute;inset:36%;border-radius:50%;background:#1d6b49cc}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.row>*{flex:1;font:inherit;padding:10px;border-radius:8px;border:1px solid #8886;background:var(--card);color:var(--fg)}
+label{font-size:14px}select{display:block;width:100%;font:inherit;padding:8px;margin-top:2px;border-radius:8px;background:var(--card);color:var(--fg)}
+.row>label{border:0;background:none;padding:0}
+.row,#st,#tr,#clk,#info{width:88%;max-width:56vh;margin-left:auto!important;margin-right:auto!important}
+.row>*{min-width:0}
+select,.row>button{border:2px solid var(--d)!important;box-sizing:border-box}
+#sw{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:10px}
+#sw button{width:36px;height:36px;border-radius:50%;border:2px solid #8886;padding:0;cursor:pointer}
+#sw button[aria-pressed=true]{border:3px solid var(--fg)}
+.row>button{color:#fff;font-weight:700;border:0!important;cursor:pointer}
+#neu{background:#1f7a3f}#undo{background:#b4500a}#tip{background:#1565c0}#remis{background:#7b2a8f}
+#gg,#va,#ck,#lv,#th,#side{font-weight:600;color:#1b1b1b;border-width:2px!important;color-scheme:light}
+#gg{background:#ffd9d2}#va{background:#ffe9a8}#ck{background:#cdeccb}#lv{background:#cfe3ff}#th{background:#e6d8f7}#side{background:#ffd9ec}
+select:disabled{opacity:.5}
+.row>*{flex:1 1 40%}
+select{font-size:16px}
+.row>button{flex:0 0 52px;height:44px;padding:0;font-size:22px}
+.row:has(>button){justify-content:center;gap:14px}
+label:has(#th){display:none}
+</style></head><body><main>
+<h1>Schach</h1>
+<p id="clk" style="margin:4px 0;font-variant-numeric:tabular-nums"></p><p id="st" role="status"></p><div id="b"></div><div id="sw" role="group" aria-label="Brettfarbe"></div><p id="tr" role="status">Trainer: Ich bewerte jeden deiner Züge.</p>
+<div class="row"><button id="neu" title="Neue Partie" aria-label="Neue Partie">🔄</button><button id="undo" title="Zug zurück" aria-label="Zug zurück">↩️</button><button id="tip" title="Tipp" aria-label="Tipp">💡</button><button id="remis" title="Remis anbieten" aria-label="Remis anbieten">🤝</button></div>
+<div class="row">
+<label>Spielstärke<select id="lv"><option value="0">Passt sich an</option><option value="1">Anfänger</option><option value="2">Leicht</option><option value="3">Mittel</option><option value="4">Stark</option></select></label>
+<label>Farben<select id="th"><option value="#e8d3ae,#8a5a3b">Holz</option><option value="#e6ead7,#5f7f4f">Turnier</option><option value="#dce6ee,#4f7194">Ozean</option><option value="#e7e1ee,#73588c">Amethyst</option><option value="#f6dcd9,#b4534b">Rubin</option><option value="#f8e2ec,#b25c86">Rosé</option><option value="#f7e9b5,#b07d1f">Gold</option><option value="#d5dade,#59636e">Schiefer</option></select></label>
+<label>Du spielst<select id="side"><option value="1">Weiß</option><option value="-1">Schwarz</option></select></label>
+</div>
+<div class="row"><label>Gegner<select id="gg"><option value="0">Computer</option><option value="1">Zu zweit</option></select></label>
+<label>Variante<select id="va"><option value="0">Klassisch</option><option value="1">König der Hügel</option><option value="2">Drei-Schach</option></select></label>
+<label>Uhr<select id="ck"><option value="0">Ohne</option><option value="180">3 Min.</option><option value="300">5 Min.</option><option value="600">10 Min.</option></select></label></div>
+<p id="info" style="margin:8px 0 0;font-size:14px"></p></main>
+<script>
+const $=i=>document.getElementById(i),G=['','♟','♞','♝','♜','♛','♚'],V=[0,100,320,330,500,900,0];
+const N=[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]],D=[[1,1],[1,-1],[-1,1],[-1,-1]],S=[[1,0],[-1,0],[0,1],[0,-1]],K=[...D,...S];
+let two=0,va=0,lim=0,time=[0,0],last=0,flag=0,agreed=0,tip,P,hist,sel,me=1,busy,done,gen=0,auto=4,rated,losses=[];
+// 10 Stufen: [Suchtiefe, Zufall]
+const A=[[1,300],[1,180],[2,150],[2,80],[2,40],[3,40],[3,15],[3,0],[4,0],[6,0]];
+function shift(x){auto=Math.max(1,Math.min(10,auto+x));save('auto10',auto)}
+// alle 5 Züge: wie viel hast du im Schnitt verschenkt?
+function adapt(d){losses.push(Math.max(0,Math.min(300,d)));if(losses.length<5)return;const avg=losses.reduce((a,b)=>a+b)/losses.length;losses=[];if(avg<40)shift(1);else if(avg>130)shift(-1)}
+const load=(k,d)=>{try{return localStorage.getItem(k)??d}catch(e){return d}},save=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+function start(){const r=[4,2,3,5,6,3,2,4],b=Array(64).fill(0);for(let i=0;i<8;i++){b[i]=-r[i];b[8+i]=-1;b[48+i]=1;b[56+i]=r[i]}return{b,t:1,c:[1,1,1,1],ep:-1,h:0,n:[0,0]}}
+const at=(x,y)=>x>=0&&x<8&&y>=0&&y<8;
+function attacked(b,s,by){const x=s%8,y=s>>3;
+ const is=(dx,dy,p)=>at(x+dx,y+dy)&&b[(y+dy)*8+x+dx]===p*by;
+ if(is(-1,by,1)||is(1,by,1))return true;
+ if(N.some(([a,c])=>is(a,c,2))||K.some(([a,c])=>is(a,c,6)))return true;
+ const ray=(dirs,p)=>dirs.some(([a,c])=>{let i=x+a,j=y+c;while(at(i,j)){const q=b[j*8+i];if(q)return q===p*by||q===5*by;i+=a;j+=c}return false});
+ return ray(D,3)||ray(S,4)}
+const check=(p,t)=>attacked(p.b,p.b.indexOf(6*t),-t);
+function pseudo(p){const{b,t}=p,m=[];
+ for(let f=0;f<64;f++){const q=b[f]*t;if(q<=0)continue;const x=f%8,y=f>>3,add=(to,e)=>m.push({f,to,...e});
+  if(q===1){const j=y-t,prom=j===0||j===7,pa=to=>prom?[5,4,3,2].forEach(r=>add(to,{pr:r})):add(to);
+   if(!b[j*8+x]){pa(j*8+x);if(y===(t>0?6:1)&&!b[(y-2*t)*8+x])add((y-2*t)*8+x,{dbl:1})}
+   for(const a of[-1,1])if(at(x+a,j)){const to=j*8+x+a;if(b[to]*t<0)pa(to);else if(to===p.ep)add(to,{ep:1})}
+   continue}
+  for(const[a,c]of q===2?N:q===3?D:q===4?S:K){let i=x+a,j=y+c;while(at(i,j)){const to=j*8+i;if(b[to]*t>0)break;add(to);if(b[to]||q===2||q===6)break;i+=a;j+=c}}
+  if(q===6&&f===(t>0?60:4)&&!attacked(b,f,-t)){const k=t>0?0:2;
+   if(p.c[k]&&b[f+3]===4*t&&!b[f+1]&&!b[f+2]&&!attacked(b,f+1,-t))add(f+2,{ca:1});
+   if(p.c[k+1]&&b[f-4]===4*t&&!b[f-1]&&!b[f-2]&&!b[f-3]&&!attacked(b,f-1,-t))add(f-2,{ca:-1})}}
+ return m}
+function make(p,m){const b=p.b.slice(),t=p.t,q=b[m.f],h=Math.abs(q)===1||b[m.to]?0:p.h+1;
+ b[m.to]=m.pr?m.pr*t:q;b[m.f]=0;
+ if(m.ep)b[m.to+8*t]=0;
+ if(m.ca){const r=m.ca>0?m.f+3:m.f-4;b[m.f+m.ca]=b[r];b[r]=0}
+ const c=p.c.slice();[[60,0,1],[63,0],[56,1],[4,2,3],[7,2],[0,3]].forEach(([s,...k])=>{if(m.f===s||m.to===s)k.forEach(i=>c[i]=0)});
+ const o={b,t:-t,c,ep:m.dbl?(m.f+m.to)/2:-1,h,n:p.n};
+ if(va===2&&check(o,-t)){o.n=p.n.slice();o.n[t>0?0:1]++}return o}
+const won=p=>va===1?[27,28,35,36].includes(p.b.indexOf(-6*p.t)):va===2&&p.n[p.t>0?1:0]>=3;
+const legal=p=>pseudo(p).filter(m=>!check(make(p,m),p.t));
+function evalPos(p){let s=0,mat=p.b.reduce((a,q)=>a+V[Math.abs(q)],0);
+ p.b.forEach((q,i)=>{if(!q)return;const a=Math.abs(q),w=q>0?1:-1,x=i%8,y=i>>3,c=7-Math.abs(x-3.5)-Math.abs(y-3.5),adv=w>0?6-y:y-1;
+  let v=V[a];if(a===1)v+=adv*(mat<3000?15:5)+(x>1&&x<6?adv*4:0);else if(a===2||a===3)v+=c*7;else if(a===6)v+=c*(va===1?40:mat<3000?9:-9);else v+=c*2;s+=w*v});
+ return s*p.t}
+const score=(p,m)=>(p.b[m.to]?10*V[Math.abs(p.b[m.to])]-V[Math.abs(p.b[m.f])]+9000:0)+(m.pr?V[m.pr]:0);
+let stop;
+function search(p,d,a,b,ply){if(performance.now()>stop)throw 0;
+ if(va&&won(p))return-1e5+ply;
+ const q=d<=0,inC=check(p,p.t);
+ if(q&&(!inC||ply>8)){const e=evalPos(p);if(e>=b||ply>8)return e;a=Math.max(a,e)}
+ let ms=pseudo(p);if(q&&!inC)ms=ms.filter(m=>p.b[m.to]||m.pr);
+ ms.sort((x,y)=>score(p,y)-score(p,x));let any=0;
+ for(const m of ms){const n=make(p,m);if(check(n,p.t))continue;any=1;
+  const v=-search(n,d-1,-b,-a,ply+1);if(v>=b)return v;a=Math.max(a,v)}
+ if(!any&&(!q||inC))return inC?-1e5+ply:0;
+ return a}
+function best(p,level){const[depth,noise]=Array.isArray(level)?level:[[0,0],[1,220],[2,70],[3,12],[6,0]][level];
+ const ms=legal(p).sort((x,y)=>score(p,y)-score(p,x));let pick=ms[0];stop=Infinity;const t=performance.now();
+ for(let d=1;d<=depth;d++){let top=-Infinity,c=pick;
+  try{for(const m of ms){const n=make(p,m);
+    let v=-search(n,d-1,-Infinity,noise?Infinity:-top+1,1)+Math.random()*noise;
+    if(hist.some(h=>key(h.p)===key(n)))v*=.3;
+    if(v>top){top=v;c=m}}}catch(e){break}
+  pick=c;ms.splice(ms.indexOf(c),1);ms.unshift(c);
+  if(depth>3)stop=t+3000}
+ return pick}
+const key=p=>p.b.join()+p.t+p.c+p.ep+p.n;
+const col=t=>t>0?'Weiß':'Schwarz',end=(w,why)=>why+(two?col(w)+' gewinnt.':w===me?'du hast gewonnen!':'du hast verloren.');
+function result(){
+ if(flag)return end(flag,'Zeit abgelaufen, ');
+ if(va&&won(P))return end(-P.t,va===1?'König im Zentrum, ':'Dreimal Schach, ');
+ if(!legal(P).length)return check(P,P.t)?end(-P.t,'Schachmatt, '):'Patt, unentschieden.';
+ const r=P.b.filter(q=>q&&Math.abs(q)!==6).map(Math.abs);
+ if(P.h>=100)return'Remis nach der 50-Züge-Regel.';
+ if(va!==1&&(!r.length||r.length===1&&(r[0]===2||r[0]===3)))return'Remis, zu wenig Material.';
+ if(hist.filter(h=>key(h.p)===key(P)).length>=2)return'Remis durch Stellungswiederholung.'}
+function draw(){const last=hist.at(-1)?.m,h=sel!=null?legal(P).filter(m=>m.f===sel).map(m=>m.to):[];
+ $('b').innerHTML='';for(let k=0;k<64;k++){const i=me>0?k:63-k,q=P.b[i],e=document.createElement('button');
+  e.className=[((i%8)+(i>>3))%2?'d':'',q>0?'w':'s',sel===i||tip&&(tip.f===i||tip.to===i)?'sel':'',h.includes(i)?'hint':'',last&&(last.f===i||last.to===i)?'last':''].join(' ');
+  e.textContent=q?G[Math.abs(q)]+'\uFE0E':'';
+  e.setAttribute('aria-label','abcdefgh'[i%8]+(8-(i>>3))+(q?' '+(q>0?'weiß':'schwarz')+' '+['','Bauer','Springer','Läufer','Turm','Dame','König'][Math.abs(q)]:''));
+  e.onclick=()=>tap(i);$('b').appendChild(e)}}
+function update(){done=agreed?'Remis vereinbart.':result();
+ $('st').textContent=done||(busy?'Computer denkt nach …':(check(P,P.t)?'Schach! ':'')+(two?col(P.t)+' ist am Zug.':'Du bist am Zug.'))+(va===2?' Schachgebote: Weiß '+P.n[0]+', Schwarz '+P.n[1]+'.':'')+(!two&&!va&&+$('lv').value===0?' Anpassungsstufe '+auto+' von 10.':'');
+ if(done&&!rated&&!two&&!va&&+$('lv').value===0){rated=1;if(done.includes('gewonnen'))shift(1);if(done.includes('verloren'))shift(-1)}
+clock();draw()}
+function clock(){const f=ms=>{const x=Math.ceil(Math.max(0,ms)/1000);return(x/60|0)+':'+String(x%60).padStart(2,'0')};$('clk').textContent=lim?'Weiß '+f(time[0])+'  |  Schwarz '+f(time[1]):''}
+function tick(){const now=performance.now();if(lim&&hist.length&&!done&&!flag){const i=P.t>0?0:1;time[i]-=now-last;if(time[i]<=0)flag=-P.t}last=now}
+setInterval(()=>{const f=flag;tick();if(flag&&!f){busy=0;gen++;update()}else clock()},200);
+function play(m){tick();hist.push({p:P,m});P=make(P,m);sel=tip=null}
+const sq=i=>'abcdefgh'[i%8]+(8-(i>>3)),txt=m=>sq(m.f)+' nach '+sq(m.to);
+function coach({p,m}){const b=best(p,3);stop=Infinity;const val=x=>-search(make(p,x),2,-Infinity,Infinity,1),diff=val(b)-val(m);
+ $('tr').textContent='Trainer zu '+txt(m)+': '+(diff<=40?'Guter Zug.':(diff<=90?'Etwas ungenau.':diff<=200?'Fehler.':'Grober Fehler.')+' Besser war '+txt(b)+'. Mit „Zug zurück“ kannst du es neu versuchen.');return diff}
+function ai(){busy=1;update();if(done){busy=0;return update()}const g=gen;
+ setTimeout(()=>{if(g!==gen)return;const l=hist.at(-1);if(l&&l.p.t===me){tick();const d=coach(l);if(+$('lv').value===0&&!va)adapt(d);last=performance.now()}const m=best(P,+$('lv').value||A[auto-1]);tick();if(!flag)play(m);busy=0;update()},250)}
+const mine=()=>two||P.t===me,next=()=>two?update():ai();
+function tap(i){if(busy||done||!mine())return;
+ const ms=legal(P).filter(m=>m.f===sel&&m.to===i);
+ if(ms.length){if(ms.length>1){const box=$('st');box.textContent='Umwandeln in: ';[['Dame',5],['Turm',4],['Läufer',3],['Springer',2]].forEach(([n,r])=>{const u=document.createElement('button');u.textContent=n;u.onclick=()=>{if(done)return;play(ms.find(m=>m.pr===r));next()};box.append(u,' ')});return}
+  play(ms[0]);return next()}
+ sel=P.b[i]*P.t>0?i:null;draw()}
+function neu(){losses=[];agreed=0;gen++;P=start();hist=[];sel=tip=null;$('tr').textContent='Trainer: Ich bewerte jeden deiner Züge.';busy=done=rated=0;me=+$('side').value;two=+$('gg').value;va=+$('va').value;lim=+$('ck').value;time=[lim*1000,lim*1000];flag=0;
+ $('info').textContent=['','König der Hügel: Wer seinen König auf d4, d5, e4 oder e5 bringt, gewinnt.','Drei-Schach: Wer dreimal Schach bietet, gewinnt.'][va];
+ $('lv').disabled=!!two;$('tr').hidden=!!two;if(me<0&&!two)ai();else update()}
+$('tip').onclick=()=>{if(busy||done||two||P.t!==me)return;tip=best(P,3);sel=null;$('tr').textContent='Trainer: Ich würde '+txt(tip)+' ziehen.';draw()};
+$('remis').onclick=()=>{if(busy||done||!mine())return;stop=Infinity;
+ if(two){const box=$('st');box.textContent=col(P.t)+' bietet Remis an. ';[['Annehmen',1],['Ablehnen',0]].forEach(([n,y])=>{const u=document.createElement('button');u.textContent=n;u.onclick=()=>{if(done)return;agreed=y;update()};box.append(u,' ')});return}
+ if(hist.length>=20&&-search(P,2,-Infinity,Infinity,0)<=30){agreed=1;sel=tip=null;update()}
+ else $('tr').textContent=hist.length<20?'Der Computer lehnt ab: Dafür ist es noch zu früh.':'Der Computer lehnt das Remis ab und spielt weiter.'};
+$('neu').onclick=$('side').onchange=$('gg').onchange=$('va').onchange=$('ck').onchange=neu;
+$('undo').onclick=()=>{const i=two?hist.length-1:hist.map(h=>h.p.t).lastIndexOf(me);if(i<0||rated||flag)return;agreed=0;gen++;P=hist[i].p;hist.length=i;sel=tip=null;busy=0;update()};
+$('lv').onchange=()=>{save('lv',$('lv').value);if(!busy)update()};
+$('th').onchange=()=>{const[l,d]=$('th').value.split(',');document.documentElement.style.setProperty('--l',l);document.documentElement.style.setProperty('--d',d);save('th',$('th').value);for(const u of $('sw').children||[])u.setAttribute('aria-pressed',u.value===$('th').value)};
+for(const o of $('th').options||[]){const u=document.createElement('button'),[l,d]=o.value.split(',');u.title=o.textContent;u.value=o.value;u.setAttribute('aria-label',o.textContent);u.style.background='linear-gradient(135deg,'+l+' 50%,'+d+' 50%)';u.onclick=()=>{$('th').value=o.value;$('th').onchange()};$('sw').append(u)}
+auto=+load('auto10',4);$('lv').value=load('lv','0');$('th').value=load('th','#e8d3ae,#8a5a3b');$('th').onchange();neu();
+</script><script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js')</script></body></html>
